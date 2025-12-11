@@ -3,7 +3,7 @@ import json
 import re
 import requests
 
-API_KEY = "AIzaSyCY39k63SQ-NBRL-PzoS0UNdrx85n95Hec"
+API_KEY = "key"
 IMAGE_PATH = r"C:/Users/tusha/OneDrive/Desktop/HACKATHON/test2.png"   # update this
 
 def call_vision_ocr(image_path):
