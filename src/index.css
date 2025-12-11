@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-gradient-to-br from-gray-50 to-[#f5f3ff] text-gray-900 text-lg selection:bg-[#ddd6fe] selection:text-[#4c1d95];
+  }
+}
