@@ -5,7 +5,7 @@ import requests
 from PIL import Image, ImageDraw
 import math
 
-API_KEY = "AIzaSyCY39k63SQ-NBRL-PzoS0UNdrx85n95Hec"
+API_KEY = "key"
 VISION_URL = f"https://vision.googleapis.com/v1/images:annotate?key={API_KEY}"
 CROPS_DIR = "crops"
 os.makedirs(CROPS_DIR, exist_ok=True)
