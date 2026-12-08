@@ -5,7 +5,7 @@ import requests
 from PIL import Image, ImageDraw
 import math
 
-API_KEY = "key"
+API_KEY = os.environ.get("VISION_API_KEY", "")  # set in your environment, never commit keys
 VISION_URL = f"https://vision.googleapis.com/v1/images:annotate?key={API_KEY}"
 CROPS_DIR = "crops"
 os.makedirs(CROPS_DIR, exist_ok=True)
@@ -165,7 +165,7 @@ def process_crop(path):
 
 
 if __name__ == "__main__":
-    IMAGE_PATH = r"C:\Users\tusha\OneDrive\Desktop\HACKATHON\test2.png"  # change to your image
+    IMAGE_PATH = os.path.join(os.path.dirname(__file__), "test2.png")
     if not os.path.exists(IMAGE_PATH):
         print("Image not found:", IMAGE_PATH)
         raise SystemExit(1)

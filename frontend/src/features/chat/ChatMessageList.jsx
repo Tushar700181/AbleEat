@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/button";
 import { useAutoScroll } from "../../hooks/useAutoScroll";
 
 const ChatMessageList = React.forwardRef(
+    // eslint-disable-next-line no-unused-vars
     ({ className = "", children, smooth = false, ...props }, _ref) => {
         const {
             scrollRef,
