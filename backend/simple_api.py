@@ -30,7 +30,10 @@ def get_rag_system():
     global rag_system
     if rag_system is None:
         print("🧠 Loading RAG system on first request...")
-        from rag import HealthReportRAG
+        if os.environ.get('ABLEEAT_LITE', '0').lower() in ('1', 'true', 'yes'):
+            from rag_lite import HealthReportRAG   # free-hosting mode
+        else:
+            from rag import HealthReportRAG        # full LangChain + FAISS RAG
         rag_system = HealthReportRAG()
         rag_system.setup()
         print("✅ RAG system ready!")
@@ -153,4 +156,4 @@ if __name__ == '__main__':
     print("🧠 RAG health assistant: ✅ (loads on first use)")
     print("🌐 API ready at http://localhost:5000")
     
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))

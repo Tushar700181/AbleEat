@@ -1,20 +1,8 @@
-# Web server
-flask
-flask-cors
-python-dotenv
-requests
-
-# Packed food analysis (Google Vision OCR + Groq LLM)
-groq
-Pillow
-
-# Fresh produce detection (Hugging Face image model)
+# Full AbleEat backend: local Hugging Face model (PyTorch) + LangChain/FAISS RAG
+-r requirements-lite.txt
 torch
 torchvision
 transformers
-opencv-python
-
-# RAG health assistant (chat)
 langchain==0.3.15
 langchain-community==0.3.15
 langchain-core>=0.3.31

@@ -1,14 +1,17 @@
 """
 Fresh Food Analysis Backend
 Upload image -> Detect fruit/vegetable -> Get buy/not buy recommendation
-Uses Hugging Face model for fruit/vegetable detection
+
+Two detection modes:
+- Full (default): runs the Hugging Face model
+  jazzmacedo/fruits-and-vegetables-detector-36 locally with PyTorch.
+- Lite (ABLEEAT_LITE=1): asks a Groq vision model instead, so the server fits
+  on small free hosting (used for the live demo).
 """
 
 import os
-import cv2
-import torch
-import torchvision.transforms as transforms
-from transformers import AutoModelForImageClassification
+import base64
+import io
 from PIL import Image
 import json
 from typing import Dict
@@ -17,30 +20,49 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+LITE_MODE = os.environ.get('ABLEEAT_LITE', '0').lower() in ('1', 'true', 'yes')
+HF_MODEL_ID = "jazzmacedo/fruits-and-vegetables-detector-36"
+
 class FreshFoodAnalyzer:
     def __init__(self):
         """Initialize with Hugging Face model and user profile"""
         self.groq_client = Groq(api_key=os.environ.get('GROQ_API_KEY'))
         
-        # Load the Hugging Face model
-        print("🤖 Loading Hugging Face model...")
-        self.model = AutoModelForImageClassification.from_pretrained(
-            "jazzmacedo/fruits-and-vegetables-detector-36"
-        )
-        
-        # Get the list of labels from the model's configuration
-        self.labels = list(self.model.config.id2label.values())
-        
-        # Define the preprocessing transformation
-        self.preprocess = transforms.Compose([
-            transforms.Resize((224, 224)),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-        ])
-        
-        print(f"✅ Model loaded with {len(self.labels)} fruit/vegetable classes")
-        
-        # User profile (will be passed from frontend later)
+        self.text_model = os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant')
+        self.vision_model = os.environ.get('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b')
+
+        self.lite = LITE_MODE
+        if not self.lite:
+            # Full mode: load the Hugging Face image classifier (PyTorch)
+            import torch
+            import torchvision.transforms as transforms
+            from transformers import AutoModelForImageClassification
+
+            print("🤖 Loading Hugging Face model...")
+            self.torch = torch
+            self.model = AutoModelForImageClassification.from_pretrained(HF_MODEL_ID)
+            self.model.eval()
+            self.labels = list(self.model.config.id2label.values())
+            self.preprocess = transforms.Compose([
+                transforms.Resize((224, 224)),
+                transforms.ToTensor(),
+                transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+            ])
+            print(f"✅ Model loaded with {len(self.labels)} fruit/vegetable classes")
+            return self._init_profile()
+
+        # Lite mode: the same 36 classes the model knows (the vision model can recognise others too)
+        self.labels = [
+            "apple", "banana", "beetroot", "bell pepper", "cabbage", "capsicum", "carrot",
+            "cauliflower", "chilli pepper", "corn", "cucumber", "eggplant", "garlic", "ginger",
+            "grapes", "jalepeno", "kiwi", "lemon", "lettuce", "mango", "onion", "orange",
+            "paprika", "pear", "peas", "pineapple", "pomegranate", "potato", "raddish",
+            "soy beans", "spinach", "sweetcorn", "sweetpotato", "tomato", "turnip", "watermelon"
+        ]
+        self._init_profile()
+
+    def _init_profile(self):
+        # Default user profile (the frontend sends the real one with each request)
         self.user_profile = {
             "name": "Alex Johnson",
             "age": 28,
@@ -51,43 +73,89 @@ class FreshFoodAnalyzer:
             "health_conditions": []
         }
     
+    @staticmethod
+    def _image_data_url(image_path: str) -> str:
+        """Shrink the photo and return it as a base64 JPEG data URL"""
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+            img.thumbnail((768, 768))
+            buf = io.BytesIO()
+            img.save(buf, format="JPEG", quality=85)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("utf-8")
+
+    @staticmethod
+    def _parse_json(text: str) -> Dict:
+        """Pull a JSON object out of a model reply"""
+        if "```json" in text:
+            text = text.split("```json")[1].split("```")[0]
+        elif "```" in text:
+            text = text.split("```")[1].split("```")[0]
+        start, end = text.find("{"), text.rfind("}")
+        if start != -1 and end != -1:
+            text = text[start:end + 1]
+        return json.loads(text.strip())
+
     def detect_fruit_vegetable(self, image_path: str) -> Dict:
-        """Detect fruit/vegetable using Hugging Face model"""
+        """Identify the fruit/vegetable: local HF model (full) or Groq vision (lite)"""
+        if self.lite:
+            return self._detect_with_vision_api(image_path)
+        return self._detect_with_local_model(image_path)
+
+    def _detect_with_local_model(self, image_path: str) -> Dict:
+        """Run the Hugging Face classifier locally with PyTorch"""
         try:
-            # Load and preprocess image
-            image = cv2.imread(image_path)
-            if image is None:
-                return {"error": "Could not load image"}
-            
-            # Convert BGR to RGB
-            image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-            pil_image = Image.fromarray(image)
-            
-            # Preprocess for model
+            with Image.open(image_path) as img:
+                pil_image = img.convert("RGB")
             input_tensor = self.preprocess(pil_image).unsqueeze(0)
-            
-            # Run inference
-            with torch.no_grad():
+            with self.torch.no_grad():
                 outputs = self.model(input_tensor)
-            
-            # Get prediction
-            predicted_idx = torch.argmax(outputs.logits, dim=1).item()
-            predicted_label = self.labels[predicted_idx]
-            
-            # Get confidence score
-            probabilities = torch.nn.functional.softmax(outputs.logits, dim=1)
-            confidence = probabilities[0][predicted_idx].item()
-            
+            probabilities = self.torch.nn.functional.softmax(outputs.logits, dim=1)
+            predicted_idx = int(self.torch.argmax(probabilities, dim=1).item())
             return {
-                "detected_item": predicted_label,
-                "confidence": round(confidence * 100, 2),
-                "all_labels": self.labels
+                "detected_item": self.labels[predicted_idx],
+                "confidence": round(probabilities[0][predicted_idx].item() * 100, 2),
             }
-            
         except Exception as e:
             print(f"Error in fruit/vegetable detection: {str(e)}")
             return {"error": f"Detection failed: {str(e)}"}
-    
+
+    def _detect_with_vision_api(self, image_path: str) -> Dict:
+        """Identify the fruit/vegetable in the photo with a Groq vision model"""
+        try:
+            data_url = self._image_data_url(image_path)
+        except Exception as e:
+            return {"error": f"Could not load image: {e}"}
+
+        prompt = (
+            "Identify the main fruit or vegetable in this photo. "
+            'Reply with ONLY JSON: {"item": "<name in lowercase>", "confidence": <0-100>}. '
+            'If there is no fruit or vegetable, use {"item": "none", "confidence": 0}.'
+        )
+        try:
+            response = self.groq_client.chat.completions.create(
+                model=self.vision_model,
+                messages=[{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": data_url}},
+                    ],
+                }],
+                temperature=0,
+                max_tokens=100,
+            )
+            result = self._parse_json(response.choices[0].message.content)
+            item = str(result.get("item", "")).strip().lower()
+            if not item or item == "none":
+                return {"error": "No fruit or vegetable found in the photo. Try a clearer picture."}
+            return {
+                "detected_item": item,
+                "confidence": float(result.get("confidence", 0) or 0),
+            }
+        except Exception as e:
+            print(f"Error in fruit/vegetable detection: {str(e)}")
+            return {"error": f"Detection failed: {str(e)}"}
+
     def get_nutrition_info(self, fruit_vegetable: str) -> Dict:
         """Get nutrition information for detected fruit/vegetable using AI"""
         try:
@@ -109,7 +177,7 @@ class FreshFoodAnalyzer:
             
             response = self.groq_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model="llama-3.1-8b-instant",
+                model=self.text_model,
                 temperature=0.1,
                 max_tokens=500
             )
@@ -185,7 +253,7 @@ class FreshFoodAnalyzer:
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
-                model="llama-3.1-8b-instant",
+                model=self.text_model,
                 temperature=0.1,
                 max_tokens=400
             )
