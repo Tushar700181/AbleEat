@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Save, Ruler, Weight, AlertCircle, FileText } from 'lucide-react';
+import { X, Save, Ruler, Weight, AlertCircle, FileText, User } from 'lucide-react';
 
 export default function UserProfileModal({ isOpen, onClose, onSave, initialData }) {
     const [formData, setFormData] = useState({
@@ -8,7 +8,8 @@ export default function UserProfileModal({ isOpen, onClose, onSave, initialData 
         weight: '',
         weightUnit: 'kg',
         allergies: '',
-        notes: ''
+        notes: '',
+        gender: ''
     });
 
     useEffect(() => {
@@ -107,6 +108,29 @@ export default function UserProfileModal({ isOpen, onClose, onSave, initialData 
                             rows={2}
                             className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all resize-none"
                         />
+                    </div>
+
+                    {/* Gender */}
+                    <div className="space-y-2">
+                        <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                            <User className="w-4 h-4 text-purple-500" />
+                            Gender
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                            {['Male', 'Female', 'Other'].map((gender) => (
+                                <button
+                                    key={gender}
+                                    type="button"
+                                    onClick={() => setFormData(prev => ({ ...prev, gender: gender }))}
+                                    className={`px-3 py-2 text-sm font-medium rounded-lg border transition-all ${formData.gender === gender
+                                            ? 'bg-purple-600 text-white border-purple-600 shadow-md transform scale-105'
+                                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                                        }`}
+                                >
+                                    {gender}
+                                </button>
+                            ))}
+                        </div>
                     </div>
 
                     {/* Goals (Buttons) */}

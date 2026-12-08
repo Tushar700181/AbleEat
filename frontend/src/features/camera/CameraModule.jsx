@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Camera, Upload, X, RefreshCw, ScanLine } from 'lucide-react';
+import { Camera, Upload, X, RefreshCw, ScanLine, Package, Leaf } from 'lucide-react';
 
 export default function CameraModule({ onImageCapture, isAnalyzing }) {
     const videoRef = useRef(null);
@@ -8,24 +8,33 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
     const [capturedImage, setCapturedImage] = useState(null);
     const [error, setError] = useState(null);
     const [isCameraActive, setIsCameraActive] = useState(false);
+    const [mode, setMode] = useState('packed'); // 'packed' | 'fresh'
+
+    // Keep the latest stream in a ref so the unmount cleanup can stop it
+    const streamRef = useRef(null);
+    useEffect(() => {
+        streamRef.current = stream;
+    }, [stream]);
 
     useEffect(() => {
         return () => {
-            stopCamera();
+            streamRef.current?.getTracks().forEach(track => track.stop());
         };
     }, []);
 
+    useEffect(() => {
+        if (stream && videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.play().catch(e => console.error("Error playing video:", e));
+        }
+    }, [stream, isCameraActive]);
+
     const startCamera = async () => {
         try {
-            // Try with environment camera first, if fails, fallback to default (handled by browser usually, but let's be generic)
-            // Removing facingMode constraint for broad compatibility on desktop/mobile
             const mediaStream = await navigator.mediaDevices.getUserMedia({
                 video: true
             });
             setStream(mediaStream);
-            if (videoRef.current) {
-                videoRef.current.srcObject = mediaStream;
-            }
             setIsCameraActive(true);
             setError(null);
         } catch (err) {
@@ -46,15 +55,37 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
         if (videoRef.current && canvasRef.current) {
             const video = videoRef.current;
             const canvas = canvasRef.current;
+
+            // Ensure video is ready and has dimensions
+            if (video.readyState !== 4) {
+                console.warn("Video not ready for capture yet, readyState:", video.readyState);
+                return;
+            }
+
+            if (video.videoWidth === 0 || video.videoHeight === 0) {
+                console.error("Video dimensions are 0. Cannot capture.");
+                return;
+            }
+
             const context = canvas.getContext('2d');
 
+            // Set canvas size to match video natural size
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
+
+            // Draw the current frame
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
             const imageDataUrl = canvas.toDataURL('image/png');
+
+            // Validate output
+            if (imageDataUrl === 'data:,') {
+                console.error("Failed to capture image data");
+                return;
+            }
+
             setCapturedImage(imageDataUrl);
-            onImageCapture(imageDataUrl);
+            onImageCapture(imageDataUrl, mode);
             stopCamera();
         }
     };
@@ -65,7 +96,7 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
             const reader = new FileReader();
             reader.onloadend = () => {
                 setCapturedImage(reader.result);
-                onImageCapture(reader.result);
+                onImageCapture(reader.result, mode);
                 stopCamera();
             };
             reader.readAsDataURL(file);
@@ -79,12 +110,34 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
     };
 
     return (
-        <div className="relative w-full h-full bg-transparent flex flex-col">
+        <div className="relative w-full h-full bg-transparent flex flex-col min-h-0">
             {/* Hidden Canvas for processing */}
             <canvas ref={canvasRef} className="hidden" />
 
+            {/* Scan Mode Toggle (Top Left) */}
+            <div className="absolute top-4 left-4 z-50 bg-black/30 backdrop-blur-md rounded-xl p-1 flex border border-white/10 shadow-lg">
+                <button
+                    onClick={() => setMode('packed')}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${mode === 'packed'
+                        ? 'bg-indigo-500 text-white shadow-sm'
+                        : 'text-gray-200 hover:text-white hover:bg-white/10'
+                        }`}
+                >
+                    <Package className="w-4 h-4" /> Packed
+                </button>
+                <button
+                    onClick={() => setMode('fresh')}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all ${mode === 'fresh'
+                        ? 'bg-emerald-500 text-white shadow-sm'
+                        : 'text-gray-200 hover:text-white hover:bg-white/10'
+                        }`}
+                >
+                    <Leaf className="w-4 h-4" /> Fresh
+                </button>
+            </div>
+
             {/* Main Display Area */}
-            <div className="flex-1 relative flex items-center justify-center">
+            <div className="flex-1 relative flex items-center justify-center min-h-0 overflow-hidden">
                 {!capturedImage && !isCameraActive && (
                     <div className="text-center p-6 animate-in fade-in duration-300">
                         <div className="w-20 h-20 bg-white/10 backdrop-blur-md rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg border border-white/10 ring-1 ring-white/5 delay-75 duration-700 animate-pulse-slow">
@@ -92,7 +145,7 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
                         </div>
                         <h3 className="text-2xl font-bold text-white mb-2 tracking-tight">Ready to Scan</h3>
                         <p className="text-gray-200/80 max-w-xs mx-auto mb-8 text-lg font-light leading-relaxed">
-                            Take a photo of food or a nutritional label to analyze ingredients.
+                            Take a photo of {mode === 'fresh' ? 'fresh produce' : 'a packaged food label'} to analyze.
                         </p>
                         <div className="flex gap-4 justify-center">
                             <button

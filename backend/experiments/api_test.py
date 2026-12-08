@@ -1,10 +1,11 @@
+import os
 import base64
 import json
 import re
 import requests
 
-API_KEY = "key"
-IMAGE_PATH = r"C:/Users/tusha/OneDrive/Desktop/HACKATHON/test2.png"   # update this
+API_KEY = os.environ.get("VISION_API_KEY", "")  # set in your environment, never commit keys
+IMAGE_PATH = os.path.join(os.path.dirname(__file__), "test2.png")
 
 def call_vision_ocr(image_path):
     # Base64 encode the image

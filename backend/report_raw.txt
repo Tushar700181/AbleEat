@@ -1,0 +1,378 @@
+User Health Context:
+The user is a 22-year-old female named Preeti. 
+Her height is 165 cm and her current weight is 75 kg. 
+
+She is actively trying to:
+- Reduce body weight  
+- Decrease body fat percentage  
+- Improve skin clarity  
+- Become more energetic and physically active  
+- Overcome daily lethargy and low activity levels  
+
+Allergens:
+- Curd
+- Leafy Vegetable (Not allergic, but dont like to eat)
+- mushroom
+
+Previous Medical History:
+- minute fractures
+
+Dietary Preferences:
+- cant eat food which i dont like
+- prefer to be liquids like smoothies over solid food
+
+
+{
+  "Complete_Blood_Count_Report": {
+    "Hemoglobin": {
+      "value": 12.5,
+      "units": "g/dl",
+      "reference_range": {
+        "male": "13.0-18.0",
+        "female": "11.0-16.0"
+      }
+    },
+    "PCV": {
+      "value": 35.6,
+      "units": "vol %",
+      "reference_range": {
+        "male": "39-54",
+        "female": "34-48"
+      }
+    },
+    "RBC_Count": {
+      "value": 5.05,
+      "units": "Millions/cu.mm",
+      "reference_range": {
+        "male": "4.2-6.5",
+        "female": "3.7-5.6"
+      }
+    },
+    "MCV": {
+      "value": 70.4,
+      "units": "fl",
+      "reference_range": "82-92"
+    },
+    "RD-CV": {
+      "value": 16.0,
+      "units": "%",
+      "reference_range": "11-14"
+    },
+    "Total_WBC_Count": {
+      "value": 8940,
+      "units": "/c.mm",
+      "reference_range": "4000-11000"
+    },
+    "Differential_Count": {
+      "Polymorphs": {
+        "value": 53,
+        "units": "%",
+        "reference_range": "50-70"
+      },
+      "Lymphocytes": {
+        "value": 40,
+        "units": "%",
+        "reference_range": "20-40"
+      },
+      "Eosinophils": {
+        "value": 2,
+        "units": "%",
+        "reference_range": "1-7"
+      },
+      "Monocytes": {
+        "value": 5,
+        "units": "%",
+        "reference_range": "1-8"
+      }
+    },
+    "Platelet_Count": {
+      "value": 1.95,
+      "units": "Lakhs/c.mm",
+      "reference_range": "1.5-4.5"
+    },
+    "ESR_1hr": {
+      "value": 20,
+      "units": "mm",
+      "reference_range": "0-10"
+    }
+  }
+}
+{
+  "Lipid_Profile": {
+    "Total_Cholesterol": {
+      "value": 161.30,
+      "units": "mg/dL",
+      "reference_range": "<200"
+    },
+    "HDL_Cholesterol": {
+      "value": 57.42,
+      "units": "mg/dL",
+      "reference_range": "40-60"
+    },
+    "LDL_Cholesterol": {
+      "value": 84.25,
+      "units": "mg/dL",
+      "reference_range": "<100"
+    },
+    "VLDL_Cholesterol": {
+      "value": 19.63,
+      "units": "mg/dL",
+      "reference_range": "5-40"
+    },
+    "Triglycerides": {
+      "value": 98.14,
+      "units": "mg/dL",
+      "reference_range": "<150"
+    },
+    "TC_HDL_Ratio": {
+      "value": 2.81,
+      "units": "Ratio",
+      "reference_range": "3-5"
+    },
+    "LDL_HDL_Ratio": {
+      "value": 1.47,
+      "units": "Ratio",
+      "reference_range": "1.5-3.5"
+    },
+    "Non_HDL_Cholesterol": {
+      "value": 103.88,
+      "units": "mg/dL",
+      "reference_range": "<160"
+    },
+    "HDL_LDL_Ratio": {
+      "value": 0.68,
+      "units": "Ratio",
+      "reference_range": ">0.40"
+    },
+    "Triglyceride_HDL_Ratio": {
+      "value": 1.71,
+      "units": "Ratio",
+      "reference_range": "<3.12"
+    },
+    "Classification_Guidelines": {
+      "Total_Cholesterol": {
+        "Desirable": "<200",
+        "Borderline_High": "200-239",
+        "High": ">240"
+      },
+      "HDL": {
+        "Low": "<40",
+        "High": ">60"
+      },
+      "Triglycerides": {
+        "Normal": "<150",
+        "Near_Optimal": "100-129",
+        "Borderline_High": "150-199",
+        "High": "160-189",
+        "Very_High": ">190"
+      },
+      "LDL": {
+        "Optimal": "<100",
+        "High": "200-499",
+        "Very_High": ">500"
+      }
+    },
+    "Notes": "Reference ranges as per NCEP ATP III"
+  }
+}
+{
+  "Liver_Function_Test": {
+    "Total_Bilirubin": {
+      "value": 0.35,
+      "units": "mg/dL",
+      "reference_range": "0.5-1.0",
+      "method": "Modified Jendrassik and Grof"
+    },
+    "Direct_Bilirubin": {
+      "value": 0.13,
+      "units": "mg/dL",
+      "reference_range": "0",
+      "method": "Modified Jendrassik and Grof"
+    },
+    "Indirect_Bilirubin": {
+      "value": 0.22,
+      "units": "mg/dL",
+      "reference_range": "0.4-1.0",
+      "method": "Modified Jendrassik and Grof"
+    },
+    "Total_Protein": {
+      "value": 6.81,
+      "units": "g/dL",
+      "reference_range": "6.0-8.0",
+      "method": "Biuret"
+    },
+    "Albumin": {
+      "value": 4.45,
+      "units": "g/dL",
+      "reference_range": "3.5-5.0",
+      "method": "BCG"
+    },
+    "Globulin": {
+      "value": 2.36,
+      "units": "g/dL",
+      "reference_range": "2.0-3.5"
+    },
+    "A_G_Ratio": {
+      "value": 1.89,
+      "units": "Ratio",
+      "reference_range": "1.2-2.5:1"
+    },
+    "ALP": {
+      "value": 110.1,
+      "units": "IU/L",
+      "reference_range": "25-140",
+      "method": "IFCC kinetic (Adults)"
+    },
+    "SGPT_ALT": {
+      "value": 20.7,
+      "units": "IU/L",
+      "reference_range": "5-40",
+      "method": "IFCC kinetic"
+    },
+    "SGOT_AST": {
+      "value": 31.0,
+      "units": "IU/L",
+      "reference_range": "5-40",
+      "method": "IFCC kinetic"
+    }
+  }
+}
+{
+  "Renal_Function_Test": {
+    "Serum_Creatinine": {
+      "value": 0.81,
+      "units": "mg/dL",
+      "reference_range": {
+        "male": "0.9-1.3 mg/dL",
+        "female": "0.6-1.1 mg/dL"
+      }
+    },
+    "Blood_Urea": {
+      "value": 17.51,
+      "units": "mg/dL",
+      "reference_range": "15-50"
+    },
+    "Serum_Sodium": {
+      "value": 142.1,
+      "units": "mmol/L",
+      "reference_range": "135-150",
+      "method": "ISE Method"
+    },
+    "Serum_Potassium": {
+      "value": 4.54,
+      "units": "mmol/L",
+      "reference_range": "3.5-5.5",
+      "method": "ISE Method"
+    },
+    "Serum_Chloride": {
+      "value": 101.1,
+      "units": "mmol/L",
+      "reference_range": "98-106",
+      "method": "ISE Method"
+    },
+    "Serum_Calcium": {
+      "value": 9.5,
+      "units": "mg/dL",
+      "reference_range": "8.5-10.5",
+      "method": "ISE Method"
+    }
+  }
+}
+{
+  "Fasting_Blood_Sugar": {
+    "value": 109.46,
+    "units": "mg/dL",
+    "reference_range": "70-105"
+  },
+
+  "Thyroid_Profile": {
+    "T3_Triiodothyronine": {
+      "value": 117.56,
+      "units": "ng/dL",
+      "reference_range": "70-204",
+      "method": "CLIA"
+    },
+    "T4_Thyroxine": {
+      "value": 8.10,
+      "units": "ug/dL",
+      "reference_range": "3.2-12.6",
+      "method": "CLIA"
+    },
+    "TSH_Thyroid_Stimulating_Hormone": {
+      "value": 1.20,
+      "units": "µIU/mL",
+      "reference_range": "0.35-5.50",
+      "method": "CLIA"
+    }
+  }
+}
+{
+  "Complete_Urine_Examination": {
+    "Macroscopic_Examination": {
+      "Colour_Transparency": {
+        "value": "STRAW, CLEAR"
+      },
+      "Leukocytes": {
+        "value": "NIL"
+      },
+      "Protein": {
+        "value": "NIL"
+      },
+      "pH": {
+        "value": "5.0",
+        "reference_range": "4.5-8.0"
+      },
+      "Specific_Gravity": {
+        "value": "1.010",
+        "reference_range": "1.005-1.030"
+      },
+      "Blood": {
+        "value": "NIL"
+      },
+      "Bilirubin": {
+        "value": "NEGATIVE"
+      },
+      "Ketones": {
+        "value": "NEGATIVE"
+      },
+      "Urobilinogen": {
+        "value": "NORMAL"
+      },
+      "Nitrates": {
+        "value": "NIL"
+      },
+      "Glucose": {
+        "value": "NIL"
+      }
+    },
+
+    "Microscopic_Examination": {
+      "Pus_Cells": {
+        "value": "OCCASIONAL",
+        "reference_range": {
+          "male": "Occasional",
+          "female": "<=5 per HPF"
+        }
+      },
+      "Epithelial_Cells": {
+        "value": "OCCASIONAL"
+      },
+      "RBC": {
+        "value": "NIL",
+        "reference_range": "Female: Occasional RBC normal"
+      },
+      "Casts": {
+        "value": "NIL"
+      },
+      "Crystals": {
+        "value": "NIL"
+      },
+      "Others": {
+        "value": "NIL"
+      }
+    }
+  }
+}
+
+
+
