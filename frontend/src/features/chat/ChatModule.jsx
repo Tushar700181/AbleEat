@@ -37,7 +37,7 @@ export default function ChatModule({ messages = [], onSendMessage, disabled = fa
                             <div
                                 className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm leading-relaxed whitespace-pre-wrap ${msg.role === 'user'
                                     ? 'bg-indigo-600 text-white rounded-tr-sm shadow-lg'
-                                    : 'bg-white/10 border border-white/10 text-gray-100 rounded-tl-sm backdrop-blur-sm'
+                                    : 'bg-white/10 border border-white/10 text-gray-100 rounded-tl-sm'
                                     }`}
                             >
                                 {msg.content}
