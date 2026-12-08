@@ -30,7 +30,10 @@ def get_rag_system():
     global rag_system
     if rag_system is None:
         print("🧠 Loading RAG system on first request...")
-        from rag import HealthReportRAG
+        if os.environ.get('ABLEEAT_LITE', '0').lower() in ('1', 'true', 'yes'):
+            from rag_lite import HealthReportRAG   # free-hosting mode
+        else:
+            from rag import HealthReportRAG        # full LangChain + FAISS RAG
         rag_system = HealthReportRAG()
         rag_system.setup()
         print("✅ RAG system ready!")

@@ -1,9 +1,13 @@
-# Lightweight on purpose: everything AI runs through APIs (Groq, Google Vision),
-# so the server fits on free hosting (Render free tier: 512 MB RAM).
-flask
-flask-cors
-gunicorn
-python-dotenv
-requests
-groq
-Pillow
+# Full AbleEat backend: local Hugging Face model (PyTorch) + LangChain/FAISS RAG
+-r requirements-lite.txt
+torch
+torchvision
+transformers
+langchain==0.3.15
+langchain-community==0.3.15
+langchain-core>=0.3.31
+langchain-text-splitters==0.3.4
+langchain-groq==0.2.1
+langchain-huggingface==0.1.2
+faiss-cpu
+sentence-transformers

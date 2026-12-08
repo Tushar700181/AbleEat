@@ -2,15 +2,15 @@
 
 AbleEat helps you decide whether to eat something. Point your camera at a packaged food label or a piece of fresh produce, and AbleEat reads it, checks it against your profile (allergies, goals, height and weight) and tells you **EAT** or **AVOID**, with the reasons. A built-in diet assistant answers follow-up questions.
 
-**Live demo:** _coming soon_ (the first load can take up to a minute while the free server wakes up)
+**Live demo:** _coming soon_ (runs in lite mode, see below; the first load can take up to a minute while the free server wakes up)
 
 ![AbleEat screenshot](docs/screenshot.png)
 
 ## Features
 
 - **Packed food analysis**: Google Vision OCR reads the ingredient label, and a Groq-hosted LLM judges it against your profile.
-- **Fresh produce detection**: a vision model identifies the fruit or vegetable and returns nutrition per 100 g, a serving suggestion and the best time to eat it.
-- **Diet assistant chat**: answers nutrition questions using a health-report knowledge base and your latest scan. (The first version used a LangChain + FAISS RAG pipeline, kept in `backend/rag_langchain.py`; since the report is small, the hosted version passes it to the LLM directly.)
+- **Fresh produce detection**: a Hugging Face image classifier (`jazzmacedo/fruits-and-vegetables-detector-36`, run locally with PyTorch) identifies the fruit or vegetable, then an LLM returns nutrition per 100 g, a serving suggestion and the best time to eat it.
+- **Diet assistant chat (RAG)**: a LangChain pipeline embeds a health-report knowledge base with Sentence-Transformers, retrieves the relevant parts from a FAISS index, and answers with a Groq LLM, using your latest scan as context.
 - **Personal profile**: height, weight, gender, allergies and goal (weight loss, weight gain, maintenance) shape every recommendation.
 - **Camera or upload**: live camera capture in the browser, or upload an existing photo.
 - **Dark glass UI**: animated mesh-gradient background with frosted-glass panels.
@@ -21,7 +21,7 @@ AbleEat helps you decide whether to eat something. Point your camera at a packag
 |---|---|
 | Frontend | React 19, Vite, Tailwind CSS, Lucide icons, `@paper-design/shaders-react` |
 | Backend | Python, Flask, Flask-CORS |
-| AI | Google Cloud Vision (OCR), Groq LLMs (`llama-3.1-8b-instant` for text, a Groq vision model for produce). Earlier local-model versions: Hugging Face Transformers, PyTorch, LangChain, FAISS |
+| AI / ML | PyTorch, Hugging Face Transformers, LangChain, FAISS, Sentence-Transformers (`all-MiniLM-L6-v2`), Google Cloud Vision (OCR), Groq LLMs (`llama-3.1-8b-instant`) |
 | Hosting | Vercel (frontend), Render free tier (backend) |
 
 ## Project structure
@@ -40,9 +40,9 @@ AbleEat/
     ├── unified_analyzer.py  Routes packed vs fresh analysis
     ├── food_analyzer.py   Packed food: OCR + LLM
     ├── fresh_food.py      Fresh produce: image model + LLM
-    ├── rag.py             Diet assistant
-    ├── rag_langchain.py   Earlier LangChain + FAISS version
-    ├── vector_store/      FAISS index for the earlier version
+    ├── rag.py             Diet assistant: LangChain + FAISS RAG
+    ├── rag_lite.py        Lite assistant for free hosting
+    ├── vector_store/      Prebuilt FAISS index
     └── experiments/       Early OCR experiments
 ```
 
@@ -61,7 +61,7 @@ cp .env.example .env            # then put your keys in .env
 python simple_api.py            # runs on http://localhost:5000
 ```
 
-To try the earlier local-model versions, install `requirements-ml.txt` instead.
+The image model and the RAG index load on the first request, so the first scan or chat message takes a little longer.
 
 **2. Frontend** (in a second terminal)
 
@@ -73,7 +73,20 @@ npm run dev                     # opens on http://localhost:5173
 
 To point the frontend at a backend somewhere else, set `VITE_API_URL` (for example in `frontend/.env`).
 
-## Deploy (free)
+## Full mode and lite mode
+
+The backend has two modes, chosen with the `ABLEEAT_LITE` environment variable:
+
+| | Full mode (default) | Lite mode (`ABLEEAT_LITE=1`) |
+|---|---|---|
+| Fresh produce | Local Hugging Face model on PyTorch | Groq vision model (`GROQ_VISION_MODEL`) |
+| Diet assistant | LangChain + FAISS RAG with local embeddings | Whole report passed to the LLM |
+| Install | `requirements.txt` | `requirements-lite.txt` |
+| Memory | roughly 1 to 2 GB | about 70 MB |
+
+Full mode is the real project and what you get locally. The free live demo runs in **lite mode**, because free hosting (Render: 512 MB RAM) can't hold PyTorch and the models. Packed-food analysis and the UI are identical in both modes. To host full mode, use a server with at least 2 GB of RAM and drop `ABLEEAT_LITE`.
+
+## Deploy (free, lite mode)
 
 **Backend on Render**
 1. Sign in at [render.com](https://render.com) with GitHub.

@@ -1,10 +1,12 @@
 """
 Fresh Food Analysis Backend
 Upload image -> Detect fruit/vegetable -> Get buy/not buy recommendation
-Uses a Groq vision model to identify the fruit/vegetable, so no heavy local
-model is needed and the server fits on small free hosting.
-(The first version ran the Hugging Face model
-jazzmacedo/fruits-and-vegetables-detector-36 locally with PyTorch.)
+
+Two detection modes:
+- Full (default): runs the Hugging Face model
+  jazzmacedo/fruits-and-vegetables-detector-36 locally with PyTorch.
+- Lite (ABLEEAT_LITE=1): asks a Groq vision model instead, so the server fits
+  on small free hosting (used for the live demo).
 """
 
 import os
@@ -18,6 +20,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+LITE_MODE = os.environ.get('ABLEEAT_LITE', '0').lower() in ('1', 'true', 'yes')
+HF_MODEL_ID = "jazzmacedo/fruits-and-vegetables-detector-36"
+
 class FreshFoodAnalyzer:
     def __init__(self):
         """Initialize with Hugging Face model and user profile"""
@@ -26,7 +31,27 @@ class FreshFoodAnalyzer:
         self.text_model = os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant')
         self.vision_model = os.environ.get('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b')
 
-        # Produce the app is tuned for (the vision model can recognise others too)
+        self.lite = LITE_MODE
+        if not self.lite:
+            # Full mode: load the Hugging Face image classifier (PyTorch)
+            import torch
+            import torchvision.transforms as transforms
+            from transformers import AutoModelForImageClassification
+
+            print("🤖 Loading Hugging Face model...")
+            self.torch = torch
+            self.model = AutoModelForImageClassification.from_pretrained(HF_MODEL_ID)
+            self.model.eval()
+            self.labels = list(self.model.config.id2label.values())
+            self.preprocess = transforms.Compose([
+                transforms.Resize((224, 224)),
+                transforms.ToTensor(),
+                transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+            ])
+            print(f"✅ Model loaded with {len(self.labels)} fruit/vegetable classes")
+            return self._init_profile()
+
+        # Lite mode: the same 36 classes the model knows (the vision model can recognise others too)
         self.labels = [
             "apple", "banana", "beetroot", "bell pepper", "cabbage", "capsicum", "carrot",
             "cauliflower", "chilli pepper", "corn", "cucumber", "eggplant", "garlic", "ginger",
@@ -34,8 +59,10 @@ class FreshFoodAnalyzer:
             "paprika", "pear", "peas", "pineapple", "pomegranate", "potato", "raddish",
             "soy beans", "spinach", "sweetcorn", "sweetpotato", "tomato", "turnip", "watermelon"
         ]
+        self._init_profile()
 
-        # User profile (will be passed from frontend later)
+    def _init_profile(self):
+        # Default user profile (the frontend sends the real one with each request)
         self.user_profile = {
             "name": "Alex Johnson",
             "age": 28,
@@ -69,6 +96,30 @@ class FreshFoodAnalyzer:
         return json.loads(text.strip())
 
     def detect_fruit_vegetable(self, image_path: str) -> Dict:
+        """Identify the fruit/vegetable: local HF model (full) or Groq vision (lite)"""
+        if self.lite:
+            return self._detect_with_vision_api(image_path)
+        return self._detect_with_local_model(image_path)
+
+    def _detect_with_local_model(self, image_path: str) -> Dict:
+        """Run the Hugging Face classifier locally with PyTorch"""
+        try:
+            with Image.open(image_path) as img:
+                pil_image = img.convert("RGB")
+            input_tensor = self.preprocess(pil_image).unsqueeze(0)
+            with self.torch.no_grad():
+                outputs = self.model(input_tensor)
+            probabilities = self.torch.nn.functional.softmax(outputs.logits, dim=1)
+            predicted_idx = int(self.torch.argmax(probabilities, dim=1).item())
+            return {
+                "detected_item": self.labels[predicted_idx],
+                "confidence": round(probabilities[0][predicted_idx].item() * 100, 2),
+            }
+        except Exception as e:
+            print(f"Error in fruit/vegetable detection: {str(e)}")
+            return {"error": f"Detection failed: {str(e)}"}
+
+    def _detect_with_vision_api(self, image_path: str) -> Dict:
         """Identify the fruit/vegetable in the photo with a Groq vision model"""
         try:
             data_url = self._image_data_url(image_path)

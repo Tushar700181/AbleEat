@@ -1,0 +1,10 @@
+# Core dependencies. On their own they run the lite mode (ABLEEAT_LITE=1),
+# where every AI step goes through an API, so the server fits on free hosting
+# (Render free tier: 512 MB RAM). requirements.txt adds the full ML stack.
+flask
+flask-cors
+gunicorn
+python-dotenv
+requests
+groq
+Pillow
