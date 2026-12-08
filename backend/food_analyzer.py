@@ -79,7 +79,7 @@ class FoodAnalyzer:
             
             response = self.groq_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model="llama-3.1-8b-instant",
+                model=os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant'),
                 temperature=0.1,
                 max_tokens=500
             )
@@ -132,7 +132,7 @@ class FoodAnalyzer:
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
-                model="llama-3.1-8b-instant",
+                model=os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant'),
                 temperature=0.1,
                 max_tokens=300
             )

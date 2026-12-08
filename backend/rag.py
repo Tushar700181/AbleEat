@@ -1,193 +1,68 @@
+"""
+Health report assistant used by the /chat endpoint.
+
+The health report (report_raw.txt) is only about 8 KB, so instead of a vector
+search we pass the whole report to the LLM as context. This keeps the server
+small enough for free hosting: no PyTorch, no embedding model, no FAISS.
+The earlier LangChain + FAISS version is kept in rag_langchain.py.
+"""
+
 import os
-import sys
 from pathlib import Path
 from dotenv import load_dotenv
+from groq import Groq
 
-# Load environment variables
 load_dotenv()
 
-# Check for required API Key
-if not os.getenv("GROQ_API_KEY"):
-    # Raise instead of exiting so the API server keeps running and /chat returns a clear error
-    raise RuntimeError("GROQ_API_KEY not found. Create backend/.env with GROQ_API_KEY=your_key_here")
-
-# Import required modules
-try:
-    from langchain_community.document_loaders import TextLoader
-    from langchain_text_splitters import RecursiveCharacterTextSplitter
-    from langchain_community.vectorstores import FAISS
-    from langchain_groq import ChatGroq
-    from langchain_huggingface import HuggingFaceEmbeddings
-    from langchain_core.prompts import ChatPromptTemplate
-    from langchain_core.output_parsers import StrOutputParser
-    from langchain_core.runnables import RunnablePassthrough
-except ImportError as e:
-    raise RuntimeError(f"Missing module: {e}. Install with: pip install -r requirements.txt")
-
-# Configuration
 REPORT_FILE = Path(__file__).parent / 'report_raw.txt'
-VECTOR_STORE_PATH = Path(__file__).parent / 'vector_store'
-GROQ_MODEL = "llama-3.1-8b-instant"
-EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+
+SYSTEM_PROMPT = """You are a direct health and nutrition assistant inside the AbleEat app.
+Answer the user's question using the health report below when it is relevant, and general nutrition knowledge otherwise.
+Keep responses short (2-3 sentences maximum). Be direct and to the point. Answer what is asked without disclaimers.
+Don't mention the user's age, height or weight in any response; they know them.
+
+Health report:
+{report}"""
+
 
 class HealthReportRAG:
     def __init__(self):
-        self.vectorstore = None
-        self.chain = None
-        
+        self.client = None
+        self.report = ""
+        self.model = os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant')
+
     def setup(self):
-        """Initialize the complete RAG system"""
-        print("\n" + "="*60)
-        print("🏥  HEALTH REPORT AI ASSISTANT".center(60))
-        print("="*60)
-        
-        # Load and process documents
-        print("\n📄 Loading health report...")
-        documents = self._load_documents()
-        
-        # Build or load vector store
-        print("🧠 Building vector index...")
-        self.vectorstore = self._build_vectorstore(documents)
-        
-        # Create RAG chain
-        print("⚙️  Creating RAG chain...")
-        self.chain = self._create_chain()
-        
-        print("✅ System ready!\n")
-        
-    def _load_documents(self):
-        """Load and split documents into chunks"""
+        """Load the report and create the Groq client"""
+        if not os.getenv("GROQ_API_KEY"):
+            raise RuntimeError("GROQ_API_KEY not found. Create backend/.env with GROQ_API_KEY=your_key_here")
         if not REPORT_FILE.exists():
             raise FileNotFoundError(f"Report file not found at {REPORT_FILE}")
-            
-        # Load document
-        loader = TextLoader(str(REPORT_FILE), encoding='utf-8')
-        documents = loader.load()
-        
-        # Split into chunks
-        text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=1000,
-            chunk_overlap=200,
-            length_function=len
-        )
-        chunks = text_splitter.split_documents(documents)
-        
-        print(f"   Created {len(chunks)} chunks")
-        return chunks
-    
-    def _build_vectorstore(self, documents):
-        """Build or load FAISS vector store"""
-        # Initialize embeddings
-        embeddings = HuggingFaceEmbeddings(
-            model_name=EMBEDDING_MODEL,
-            model_kwargs={'device': 'cpu'},
-            encode_kwargs={'normalize_embeddings': True}
-        )
-        
-        # Load existing or create new vector store
-        if VECTOR_STORE_PATH.exists():
-            print("   Loading existing vector store...")
-            vectorstore = FAISS.load_local(
-                str(VECTOR_STORE_PATH),
-                embeddings,
-                allow_dangerous_deserialization=True
-            )
-        else:
-            print("   Creating new vector store...")
-            vectorstore = FAISS.from_documents(documents, embeddings)
-            VECTOR_STORE_PATH.mkdir(parents=True, exist_ok=True)
-            vectorstore.save_local(str(VECTOR_STORE_PATH))
-            
-        return vectorstore
-    
-    def _create_chain(self):
-        """Create RAG chain using LCEL (LangChain Expression Language)"""
-        # Initialize LLM
-        llm = ChatGroq(
+        self.report = REPORT_FILE.read_text(encoding='utf-8')
+        self.client = Groq(api_key=os.environ["GROQ_API_KEY"])
+
+    def query(self, question: str) -> str:
+        """Answer a question with the report as context"""
+        if not self.client:
+            raise RuntimeError("Assistant not initialized. Call setup() first.")
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT.format(report=self.report)},
+                {"role": "user", "content": question},
+            ],
             temperature=0.2,
-            model_name=GROQ_MODEL,
-            max_tokens=1024
+            max_tokens=400,
         )
-        
-        # Create retriever
-        retriever = self.vectorstore.as_retriever(
-            search_type="mmr",
-            search_kwargs={"k": 3}
-        )
-        
-        # Create prompt template
-        prompt = ChatPromptTemplate.from_messages([
-            ("system", """You are a direct health assistant. Answer the user's question using the health report data provided.
-Keep responses short (2-3 sentences maximum). Be direct and to the point. Answer what is asked without disclaimers.
-Dont mention my age,height,weight in any response, I know them. 
-
-Context: {context}"""),
-            ("human", "{question}")
-        ])
-        
-        # Helper function to format documents
-        def format_docs(docs):
-            return "\n\n".join(doc.page_content for doc in docs)
-        
-        # Build the RAG chain using LCEL
-        rag_chain = (
-            {
-                "context": retriever | format_docs,
-                "question": RunnablePassthrough()
-            }
-            | prompt
-            | llm
-            | StrOutputParser()
-        )
-        
-        return rag_chain
-    
-    def query(self, question):
-        """Process a query and return the answer"""
-        if not self.chain:
-            print("❌ System not initialized. Run setup() first.")
-            return None
-            
-        result = self.chain.invoke(question)
-        return result
-
-
-def main():
-    """Main entry point"""
-    # Initialize RAG system
-    rag = HealthReportRAG()
-    rag.setup()
-    
-    # Display help
-    print("Type your question or 'exit' to quit")
-    print("Examples:")
-    print("  • What are my key health metrics?")
-    print("  • What does my hemoglobin level indicate?")
-    print("  • Do I have any concerning test results?")
-    print("-" * 60)
-    
-    # Main interaction loop
-    while True:
-        try:
-            query = input("\n💬 You: ").strip()
-            
-            if not query:
-                continue
-            if query.lower() in ['exit', 'quit', 'q']:
-                print("\n👋 Thank you for using Health Report AI Assistant!")
-                break
-                
-            print("\n🤔 Processing...")
-            answer = rag.query(query)
-            print(f"\n💡 Answer:\n{answer}")
-            print("-" * 60)
-            
-        except KeyboardInterrupt:
-            print("\n\n👋 Goodbye!")
-            break
-        except Exception as e:
-            print(f"\n❌ Error: {str(e)}")
+        return response.choices[0].message.content.strip()
 
 
 if __name__ == "__main__":
-    main()
+    rag = HealthReportRAG()
+    rag.setup()
+    print("Type your question or 'exit' to quit")
+    while True:
+        q = input("\nYou: ").strip()
+        if q.lower() in ("exit", "quit", "q"):
+            break
+        if q:
+            print("\nAnswer:", rag.query(q))

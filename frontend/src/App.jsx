@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import MainLayout from './layouts/MainLayout';
 import CameraModule from './features/camera/CameraModule';
 import ChatModule from './features/chat/ChatModule';
@@ -35,6 +35,30 @@ function App() {
   const [chatMessages, setChatMessages] = useState([
     { role: 'system', content: 'Hello! I can help you analyze your food choices. Scan a food label or fresh produce to start, or just ask me a question.' }
   ]);
+
+  // Free hosting puts the server to sleep when idle; wake it on page load
+  useEffect(() => {
+    let done = false;
+    const slowNotice = setTimeout(() => {
+      if (!done) {
+        setChatMessages(prev => [...prev, {
+          role: 'system',
+          content: 'Waking up the server (free hosting sleeps when idle). This can take up to a minute the first time.'
+        }]);
+      }
+    }, 3000);
+    foodAPI.healthCheck()
+      .then(() => {
+        if (done) return;
+        done = true;
+        setChatMessages(prev => prev.some(m => m.content.startsWith('Waking up'))
+          ? [...prev, { role: 'system', content: 'Server is ready. Go ahead!' }]
+          : prev);
+      })
+      .catch(() => { done = true; })
+      .finally(() => clearTimeout(slowNotice));
+    return () => { done = true; clearTimeout(slowNotice); };
+  }, []);
 
   const handleProfileUpdate = (data) => {
     setUserProfile(data);
