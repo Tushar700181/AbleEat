@@ -1,7 +1,8 @@
 # Render Blueprint: creates the AbleEat API as a free web service.
 # It runs in lite mode (ABLEEAT_LITE=1) because the free tier has 512 MB RAM;
 # the full ML stack needs more memory (see README).
-# On render.com: New > Blueprint > pick this repo. You'll be asked for the two keys.
+# On render.com: New > Blueprint > pick this repo. You'll be asked for your Groq key.
+# Optional: add VISION_API_KEY later in the Render dashboard to use Google OCR.
 services:
   - type: web
     name: ableeat-api
@@ -17,6 +18,4 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.8
       - key: GROQ_API_KEY
-        sync: false
-      - key: VISION_API_KEY
         sync: false
