@@ -2,18 +2,31 @@
 
 AbleEat helps you decide whether to eat something. Point your camera at a packaged food label or a piece of fresh produce, and AbleEat reads it, checks it against your profile (allergies, goals, height and weight) and tells you **EAT** or **AVOID**, with the reasons. A built-in diet assistant answers follow-up questions.
 
-**Live demo:** _coming soon_ (runs in lite mode, see below; the first load can take up to a minute while the free server wakes up)
+**Live demo: [ableeat-frontend.vercel.app](https://ableeat-frontend.vercel.app)** (runs in lite mode, see below; the first load can take up to a minute while the free server wakes up)
 
-![AbleEat screenshot](docs/screenshot.png)
+![AbleEat UI tour](docs/demo/ui-tour.gif)
+
+<!-- DEMO-GIFS: scan demos recorded from the live site go here -->
+
+<p>
+  <img src="docs/screenshot.png" alt="AbleEat on desktop" width="68%">
+  <img src="docs/mobile.png" alt="AbleEat on a phone" width="28%">
+</p>
 
 ## Features
 
 - **Packed food analysis**: Google Cloud Vision OCR reads the ingredient label (or a Groq vision model, when no Google key is set), and a Groq-hosted LLM judges it against your profile.
 - **Fresh produce detection**: a Hugging Face image classifier (`jazzmacedo/fruits-and-vegetables-detector-36`, run locally with PyTorch) identifies the fruit or vegetable, then an LLM returns nutrition per 100 g, a serving suggestion and the best time to eat it.
 - **Diet assistant chat (RAG)**: a LangChain pipeline embeds a health-report knowledge base with Sentence-Transformers, retrieves the relevant parts from a FAISS index, and answers with a Groq LLM, using your latest scan as context.
-- **Personal profile**: height, weight, gender, allergies and goal (weight loss, weight gain, maintenance) shape every recommendation.
-- **Camera or upload**: live camera capture in the browser, or upload an existing photo.
+- **Personal profile**: height, weight, gender, allergies and goal (weight loss, weight gain, maintenance) shape every recommendation, and are remembered in the browser.
+- **Works on phones**: responsive layout, with suggested questions in the chat.
+- **Camera, upload or drag & drop**: live camera capture, file upload, drag a photo onto the page, or try a built-in sample label.
+- **How it works panel**: the app explains its own pipelines and tech stack, and shows whether the server runs in full or lite mode.
 - **Dark glass UI**: animated mesh-gradient background with frosted-glass panels.
+
+## Architecture
+
+![AbleEat architecture](docs/architecture.svg)
 
 ## Tech stack
 

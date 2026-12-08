@@ -42,7 +42,13 @@ def get_rag_system():
 @app.route('/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""
-    return jsonify({"status": "healthy", "message": "Food analyzer API is running"})
+    lite = os.environ.get('ABLEEAT_LITE', '0').lower() in ('1', 'true', 'yes')
+    return jsonify({
+        "status": "healthy",
+        "message": "Food analyzer API is running",
+        "mode": "lite" if lite else "full",
+        "ocr": "google-vision" if os.environ.get('VISION_API_KEY') else "groq-vision",
+    })
 
 @app.route('/analyze', methods=['POST'])
 def analyze_food():
