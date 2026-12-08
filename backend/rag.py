@@ -27,7 +27,7 @@ except ImportError as e:
 # Configuration
 REPORT_FILE = Path(__file__).parent / 'report_raw.txt'
 VECTOR_STORE_PATH = Path(__file__).parent / 'vector_store'
-GROQ_MODEL = "llama-3.1-8b-instant"
+GROQ_MODEL = os.environ.get("GROQ_TEXT_MODEL", "openai/gpt-oss-20b")
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 class HealthReportRAG:
@@ -106,7 +106,7 @@ class HealthReportRAG:
         llm = ChatGroq(
             temperature=0.2,
             model_name=GROQ_MODEL,
-            max_tokens=1024
+            max_tokens=2000
         )
         
         # Create retriever

@@ -29,7 +29,7 @@ class HealthReportRAG:
     def __init__(self):
         self.client = None
         self.report = ""
-        self.model = os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant')
+        self.model = os.environ.get('GROQ_TEXT_MODEL', 'openai/gpt-oss-20b')
 
     def setup(self):
         """Load the report and create the Groq client"""
@@ -51,7 +51,7 @@ class HealthReportRAG:
                 {"role": "user", "content": question},
             ],
             temperature=0.2,
-            max_tokens=400,
+            max_tokens=2000,
         )
         return response.choices[0].message.content.strip()
 

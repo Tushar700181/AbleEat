@@ -7,6 +7,7 @@ import os
 import base64
 import requests
 import json
+import re
 from typing import Dict
 from groq import Groq
 from dotenv import load_dotenv
@@ -66,9 +67,10 @@ class FoodAnalyzer:
                     ],
                 }],
                 temperature=0,
-                max_tokens=1500,
+                max_tokens=2000,
             )
-            return (response.choices[0].message.content or "").strip()
+            text = response.choices[0].message.content or ""
+            return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
         except Exception as e:
             print(f"Error reading label with Groq vision: {str(e)}")
             return ""
@@ -123,9 +125,9 @@ class FoodAnalyzer:
             
             response = self.groq_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model=os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant'),
+                model=os.environ.get('GROQ_TEXT_MODEL', 'openai/gpt-oss-20b'),
                 temperature=0.1,
-                max_tokens=500
+                max_tokens=2000
             )
             
             result = response.choices[0].message.content.strip()
@@ -176,9 +178,9 @@ class FoodAnalyzer:
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
-                model=os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant'),
+                model=os.environ.get('GROQ_TEXT_MODEL', 'openai/gpt-oss-20b'),
                 temperature=0.1,
-                max_tokens=300
+                max_tokens=2000
             )
             
             result = response.choices[0].message.content.strip()
