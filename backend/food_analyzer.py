@@ -30,6 +30,50 @@ class FoodAnalyzer:
         }
     
     def extract_text_from_image(self, image_path: str) -> str:
+        """Read the label text: Google Vision OCR if a key is set, otherwise
+        (or if it finds nothing) a Groq vision model, so the app also works
+        with only a free Groq key."""
+        text = ""
+        if self.vision_api_key:
+            text = self._ocr_with_google_vision(image_path)
+        if not text:
+            text = self._ocr_with_groq_vision(image_path)
+        return text
+
+    def _ocr_with_groq_vision(self, image_path: str) -> str:
+        """Read the label with a Groq vision model (free-tier friendly fallback)"""
+        try:
+            from PIL import Image
+            import io
+            with Image.open(image_path) as img:
+                img = img.convert("RGB")
+                img.thumbnail((1280, 1280))
+                buf = io.BytesIO()
+                img.save(buf, format="JPEG", quality=90)
+            data_url = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("utf-8")
+
+            response = self.groq_client.chat.completions.create(
+                model=os.environ.get('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b'),
+                messages=[{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": (
+                            "Transcribe all readable text on this food package: product name, "
+                            "ingredients list and nutrition facts table. Output only the text. "
+                            "If there is no readable text, output nothing."
+                        )},
+                        {"type": "image_url", "image_url": {"url": data_url}},
+                    ],
+                }],
+                temperature=0,
+                max_tokens=1500,
+            )
+            return (response.choices[0].message.content or "").strip()
+        except Exception as e:
+            print(f"Error reading label with Groq vision: {str(e)}")
+            return ""
+
+    def _ocr_with_google_vision(self, image_path: str) -> str:
         """Extract text from image using Google Vision API"""
         try:
             with open(image_path, 'rb') as image_file:
@@ -158,7 +202,7 @@ class FoodAnalyzer:
         # Extract text
         raw_text = self.extract_text_from_image(image_path)
         if not raw_text:
-            return {"error": "Could not extract text from image"}
+            return {"error": "Couldn't read any text on the label. Try a closer, sharper photo of the ingredients or nutrition table."}
         
         print(f"✅ Extracted {len(raw_text)} characters")
         

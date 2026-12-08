@@ -8,7 +8,7 @@ AbleEat helps you decide whether to eat something. Point your camera at a packag
 
 ## Features
 
-- **Packed food analysis**: Google Vision OCR reads the ingredient label, and a Groq-hosted LLM judges it against your profile.
+- **Packed food analysis**: Google Cloud Vision OCR reads the ingredient label (or a Groq vision model, when no Google key is set), and a Groq-hosted LLM judges it against your profile.
 - **Fresh produce detection**: a Hugging Face image classifier (`jazzmacedo/fruits-and-vegetables-detector-36`, run locally with PyTorch) identifies the fruit or vegetable, then an LLM returns nutrition per 100 g, a serving suggestion and the best time to eat it.
 - **Diet assistant chat (RAG)**: a LangChain pipeline embeds a health-report knowledge base with Sentence-Transformers, retrieves the relevant parts from a FAISS index, and answers with a Groq LLM, using your latest scan as context.
 - **Personal profile**: height, weight, gender, allergies and goal (weight loss, weight gain, maintenance) shape every recommendation.
@@ -48,7 +48,7 @@ AbleEat/
 
 ## Run it locally
 
-You need Node.js 18+, Python 3.10+, a [Groq API key](https://console.groq.com/keys) and a [Google Cloud Vision API key](https://cloud.google.com/vision/docs/setup).
+You need Node.js 18+, Python 3.10+ and a free [Groq API key](https://console.groq.com/keys). A [Google Cloud Vision API key](https://cloud.google.com/vision/docs/setup) is optional: with it, label reading uses Google's OCR; without it, a Groq vision model reads the label.
 
 **1. Backend**
 
@@ -91,7 +91,7 @@ Full mode is the real project and what you get locally. The free live demo runs 
 **Backend on Render**
 1. Sign in at [render.com](https://render.com) with GitHub.
 2. **New → Blueprint**, pick this repository. Render reads `render.yaml`.
-3. Paste your `GROQ_API_KEY` and `VISION_API_KEY` when asked, then **Apply**.
+3. Paste your `GROQ_API_KEY` when asked (`VISION_API_KEY` is optional; leave it blank to use Groq for label reading), then **Apply**.
 4. Copy the service URL, e.g. `https://ableeat-api.onrender.com`.
 
 **Frontend on Vercel**
