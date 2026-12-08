@@ -14,6 +14,7 @@ import base64
 import io
 from PIL import Image
 import json
+import re
 from typing import Dict
 from groq import Groq
 from dotenv import load_dotenv
@@ -28,7 +29,7 @@ class FreshFoodAnalyzer:
         """Initialize with Hugging Face model and user profile"""
         self.groq_client = Groq(api_key=os.environ.get('GROQ_API_KEY'))
         
-        self.text_model = os.environ.get('GROQ_TEXT_MODEL', 'llama-3.1-8b-instant')
+        self.text_model = os.environ.get('GROQ_TEXT_MODEL', 'openai/gpt-oss-20b')
         self.vision_model = os.environ.get('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b')
 
         self.lite = LITE_MODE
@@ -86,6 +87,7 @@ class FreshFoodAnalyzer:
     @staticmethod
     def _parse_json(text: str) -> Dict:
         """Pull a JSON object out of a model reply"""
+        text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
         if "```json" in text:
             text = text.split("```json")[1].split("```")[0]
         elif "```" in text:
@@ -142,7 +144,7 @@ class FreshFoodAnalyzer:
                     ],
                 }],
                 temperature=0,
-                max_tokens=100,
+                max_tokens=2000,
             )
             result = self._parse_json(response.choices[0].message.content)
             item = str(result.get("item", "")).strip().lower()
@@ -179,7 +181,7 @@ class FreshFoodAnalyzer:
                 messages=[{"role": "user", "content": prompt}],
                 model=self.text_model,
                 temperature=0.1,
-                max_tokens=500
+                max_tokens=2000
             )
             
             result = response.choices[0].message.content.strip()
@@ -255,7 +257,7 @@ class FreshFoodAnalyzer:
                 ],
                 model=self.text_model,
                 temperature=0.1,
-                max_tokens=400
+                max_tokens=2000
             )
             
             result = response.choices[0].message.content.strip()
