@@ -130,14 +130,14 @@ function App() {
 
         {/* Left Section (60%) - Camera */}
         <section className="w-full md:w-[60%] flex flex-col h-full relative z-10 min-h-[320px]">
-          <div className="h-full bg-black/20 backdrop-blur-md rounded-3xl overflow-hidden border border-white/5 shadow-2xl">
+          <div className="h-full bg-black/30 rounded-3xl overflow-hidden border border-white/5 shadow-2xl">
             <CameraModule onImageCapture={handleImageCapture} isAnalyzing={isAnalyzing} />
           </div>
         </section>
 
         {/* Right Section (40%) - Results & Chatbot */}
         <section className="w-full md:w-[40%] flex flex-col h-full z-10 gap-4 min-h-0">
-          <div className="flex-1 bg-black/20 backdrop-blur-md rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative min-h-[240px]">
+          <div className="flex-1 bg-black/30 rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative min-h-[240px]">
             <div className="absolute inset-0 overflow-y-auto p-6 no-scrollbar">
               <ResultsPanel
                 results={analysisResults}
@@ -147,7 +147,7 @@ function App() {
             </div>
           </div>
 
-          <div className="flex-1 bg-black/20 backdrop-blur-md rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative min-h-[240px]">
+          <div className="flex-1 bg-black/30 rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative min-h-[240px]">
             <div className="absolute inset-0 flex flex-col">
               <ChatModule
                 messages={chatMessages}

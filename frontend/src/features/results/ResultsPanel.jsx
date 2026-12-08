@@ -65,7 +65,7 @@ export default function ResultsPanel({ results, isAnalyzing, onExplain }) {
 
     return (
         <div className="space-y-6 pb-20">
-            <div className="flex items-center justify-between sticky top-0 bg-transparent z-10 backdrop-blur-sm py-2">
+            <div className="flex items-center justify-between sticky top-0 bg-black/40 rounded-xl px-2 z-10 py-2">
                 <h2 className="text-xl font-bold text-white flex items-center gap-2">Analysis Results</h2>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/10 text-white border border-white/10">
                     {results.items.length} {results.items.length === 1 ? 'ITEM' : 'ITEMS'}
