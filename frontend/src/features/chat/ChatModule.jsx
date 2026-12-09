@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Send, Bot, User } from 'lucide-react';
 import { ChatMessageList } from './ChatMessageList';
 
-export default function ChatModule({ messages = [], onSendMessage, disabled = false, isThinking = false }) {
+export default function ChatModule({ messages = [], onSendMessage, disabled = false, isThinking = false, suggestions = [] }) {
     const [input, setInput] = useState('');
 
     const handleSubmit = (e) => {
@@ -58,6 +58,23 @@ export default function ChatModule({ messages = [], onSendMessage, disabled = fa
                     )}
                 </ChatMessageList>
             </div>
+
+            {/* Suggested questions */}
+            {suggestions.length > 0 && !isThinking && (
+                <div className="px-3 pt-2 flex gap-2 overflow-x-auto no-scrollbar">
+                    {suggestions.map((q) => (
+                        <button
+                            key={q}
+                            type="button"
+                            onClick={() => onSendMessage(q)}
+                            disabled={disabled}
+                            className="shrink-0 text-xs px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-gray-100 hover:bg-indigo-600 hover:border-indigo-500 transition-colors disabled:opacity-50"
+                        >
+                            {q}
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {/* Input Area */}
             <form onSubmit={handleSubmit} className="p-3 border-t border-white/10">

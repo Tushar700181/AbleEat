@@ -8,9 +8,10 @@ import base64
 import requests
 import json
 import re
-from typing import Dict
+from typing import Dict, Optional
 from groq import Groq
 from dotenv import load_dotenv
+from profile_utils import clean_profile, describe_profile
 
 load_dotenv()
 
@@ -144,35 +145,44 @@ class FoodAnalyzer:
             print(f"Error parsing nutrition: {str(e)}")
             return {"product_name": "Unknown", "ingredients": [], "sugar_grams": "0", "protein_grams": "0", "calories": "0"}
     
-    def get_recommendation(self, nutrition_data: Dict) -> Dict:
-        """Get buy/not buy recommendation"""
+    def get_recommendation(self, nutrition_data: Dict, user_profile: Optional[Dict] = None) -> Dict:
+        """Get buy/not buy recommendation for this user's goal and allergies"""
         try:
+            profile = clean_profile(user_profile or self.user_profile)
             system_prompt = f"""
-            You are a strict dietician. User goal: {self.user_profile['goal']}
-            
-            RULES FOR WEIGHT LOSS:
-            - Sugar >10g = NOT BUY
-            - Protein <5g + High sugar = NOT BUY  
-            - Artificial colors/preservatives = NOT BUY
-            - Processed junk food = NOT BUY
-            
+            You are a strict dietician. Decide if this user should buy the product.
+
+            User profile:
+            {describe_profile(profile)}
+
+            RULES:
+            - If any ingredient matches one of the user's allergies or dietary needs
+              (e.g. dairy, peanuts, gluten, vegan), the answer is NOT BUY and the
+              reasoning must name that ingredient.
+            - Weight loss: sugar >10g, high calories with low protein, or processed
+              junk food = NOT BUY.
+            - Weight gain / muscle gain: prefer high protein and calorie dense
+              whole foods; sugary junk food is still NOT BUY.
+            - Health maintenance / healthy eating: avoid high sugar, artificial
+              colours and preservatives.
+
             Return ONLY JSON:
             {{
                 "decision": "buy" or "not buy",
-                "reasoning": "2-3 sentence explanation focusing on sugar/protein/health"
+                "reasoning": "2-3 sentence explanation that mentions the user's goal (and allergy if relevant)"
             }}
             """
-            
+
             user_prompt = f"""
             Product: {nutrition_data.get('product_name', 'Unknown')}
             Sugar: {nutrition_data.get('sugar_grams', '0')}g
             Protein: {nutrition_data.get('protein_grams', '0')}g
             Calories: {nutrition_data.get('calories', '0')}
-            Ingredients: {', '.join(nutrition_data.get('ingredients', [])[:5])}
-            
-            Should user buy this for weight loss goal?
+            Ingredients: {', '.join(nutrition_data.get('ingredients', [])[:15])}
+
+            Should this user buy it for their goal: {profile['goal']}?
             """
-            
+
             response = self.groq_client.chat.completions.create(
                 messages=[
                     {"role": "system", "content": system_prompt},
@@ -197,7 +207,7 @@ class FoodAnalyzer:
             print(f"Error getting recommendation: {str(e)}")
             return {"decision": "not buy", "reasoning": "Unable to analyze product safely"}
     
-    def analyze_food_product(self, image_path: str) -> Dict:
+    def analyze_food_product(self, image_path: str, user_profile: Optional[Dict] = None) -> Dict:
         """Complete analysis pipeline"""
         print(f"🎯 Analyzing: {image_path}")
         
@@ -213,13 +223,13 @@ class FoodAnalyzer:
         print(f"✅ Parsed: {nutrition_data['product_name']}")
         
         # Get recommendation
-        recommendation = self.get_recommendation(nutrition_data)
+        recommendation = self.get_recommendation(nutrition_data, user_profile)
         print(f"✅ Decision: {recommendation['decision'].upper()}")
         
         return {
             "product": nutrition_data,
             "recommendation": recommendation,
-            "user": self.user_profile['name']
+            "user": clean_profile(user_profile or self.user_profile)['name']
         }
 
 def main():

@@ -42,9 +42,7 @@ class UnifiedFoodAnalyzer:
                 return self.fresh_analyzer.analyze_fresh_food(image_path, user_profile)
             else:
                 print("📦 Analyzing as PACKED FOOD...")
-                # For packed food, we use the existing analyzer
-                # Note: The existing analyzer doesn't take user_profile yet
-                return self.packed_analyzer.analyze_food_product(image_path)
+                return self.packed_analyzer.analyze_food_product(image_path, user_profile)
                 
         except Exception as e:
             return {"error": f"Analysis failed: {str(e)}"}

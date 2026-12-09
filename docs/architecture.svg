@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <style>
+      .box { rx: 14; stroke-width: 1.5; }
+      .title { font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .sub { font-size: 12.5px; fill: #334155; }
+      .tag { font-size: 11px; font-weight: 600; fill: #475569; letter-spacing: .06em; }
+      .edge { stroke: #64748b; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .label { font-size: 11.5px; fill: #475569; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="560" fill="#ffffff"/>
+  <text x="30" y="40" font-size="22" font-weight="800" fill="#0f172a">AbleEat architecture</text>
+  <text x="30" y="62" class="sub">Photo in, EAT / AVOID verdict out, personalised to the user's profile</text>
+
+  <!-- Frontend -->
+  <rect x="30" y="110" width="230" height="170" class="box" fill="#eef2ff" stroke="#818cf8"/>
+  <text x="48" y="134" class="tag">FRONTEND · VERCEL</text>
+  <text x="48" y="160" class="title">React + Vite app</text>
+  <text x="48" y="184" class="sub">Camera / upload / samples</text>
+  <text x="48" y="204" class="sub">Packed ↔ Fresh scan mode</text>
+  <text x="48" y="224" class="sub">Profile (goal, allergies)</text>
+  <text x="48" y="244" class="sub">Results panel + chat</text>
+  <text x="48" y="264" class="sub">Tailwind · WebGL background</text>
+
+  <!-- API -->
+  <rect x="330" y="110" width="220" height="170" class="box" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="348" y="134" class="tag">BACKEND · RENDER</text>
+  <text x="348" y="160" class="title">Flask API</text>
+  <text x="348" y="184" class="sub">POST /analyze</text>
+  <text x="348" y="204" class="sub">POST /chat</text>
+  <text x="348" y="224" class="sub">GET /health · /supported-items</text>
+  <text x="348" y="250" class="sub">UnifiedFoodAnalyzer routes</text>
+  <text x="348" y="268" class="sub">by scan mode</text>
+
+  <path d="M260 170 L328 170" class="edge"/>
+  <text x="268" y="148" class="label">photo +</text>
+  <text x="268" y="162" class="label">profile</text>
+  <path d="M330 220 L262 220" class="edge"/>
+  <text x="268" y="238" class="label">JSON</text>
+  <text x="268" y="252" class="label">verdict</text>
+
+  <!-- Packed pipeline -->
+  <rect x="620" y="90" width="350" height="120" class="box" fill="#eef2ff" stroke="#818cf8"/>
+  <text x="638" y="114" class="tag">PACKED FOOD</text>
+  <text x="638" y="140" class="sub">1. OCR: Google Cloud Vision (or Groq vision model)</text>
+  <text x="638" y="162" class="sub">2. LLM parses text → structured nutrition JSON</text>
+  <text x="638" y="184" class="sub">3. LLM judges vs. profile → EAT / AVOID + reasons</text>
+
+  <!-- Fresh pipeline -->
+  <rect x="620" y="225" width="350" height="120" class="box" fill="#ecfdf5" stroke="#34d399"/>
+  <text x="638" y="249" class="tag">FRESH PRODUCE</text>
+  <text x="638" y="275" class="sub">1. Hugging Face image classifier on PyTorch</text>
+  <text x="638" y="295" class="sub">    (36 fruit &amp; vegetable classes)</text>
+  <text x="638" y="317" class="sub">2. LLM nutrition per 100 g → recommendation</text>
+
+  <!-- RAG -->
+  <rect x="620" y="360" width="350" height="140" class="box" fill="#fffbeb" stroke="#fbbf24"/>
+  <text x="638" y="384" class="tag">DIET ASSISTANT · RAG</text>
+  <text x="638" y="410" class="sub">1. Health report split into chunks (LangChain)</text>
+  <text x="638" y="432" class="sub">2. Sentence-Transformers embeddings → FAISS index</text>
+  <text x="638" y="454" class="sub">3. Retrieve top chunks + latest scan as context</text>
+  <text x="638" y="476" class="sub">4. Groq LLM answers in 2–3 sentences</text>
+
+  <path d="M550 160 C585 160 585 150 618 150" class="edge"/>
+  <path d="M550 200 C585 200 585 285 618 285" class="edge"/>
+  <path d="M550 250 C580 250 580 430 618 430" class="edge"/>
+
+  <!-- External -->
+  <rect x="330" y="330" width="220" height="170" class="box" fill="#fafafa" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+  <text x="348" y="354" class="tag">EXTERNAL APIS</text>
+  <text x="348" y="380" class="title">Groq</text>
+  <text x="348" y="400" class="sub">gpt-oss-20b (text)</text>
+  <text x="348" y="418" class="sub">qwen3.8-27b (vision)</text>
+  <text x="348" y="448" class="title">Google Cloud Vision</text>
+  <text x="348" y="468" class="sub">TEXT_DETECTION (optional)</text>
+
+  <path d="M618 470 C590 470 590 440 552 440" class="edge"/>
+
+  <!-- Modes -->
+  <rect x="30" y="330" width="230" height="170" class="box" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="48" y="354" class="tag">TWO BACKEND MODES</text>
+  <text x="48" y="380" class="title">Full (default)</text>
+  <text x="48" y="400" class="sub">Local PyTorch model +</text>
+  <text x="48" y="418" class="sub">LangChain/FAISS RAG · ~1–2 GB</text>
+  <text x="48" y="448" class="title">Lite (live demo)</text>
+  <text x="48" y="468" class="sub">Same pipelines via Groq APIs</text>
+  <text x="48" y="486" class="sub">fits 512 MB free hosting</text>
+
+  <text x="30" y="540" class="label">ABLEEAT_LITE=1 switches the fresh-produce detector to Groq vision and the assistant to report-in-prompt.</text>
+</svg>

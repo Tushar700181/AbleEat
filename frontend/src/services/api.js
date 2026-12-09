@@ -54,14 +54,31 @@ class FoodAnalysisAPI {
    * @param {object} analysisContext - Recent analysis context
    * @returns {Promise<string>} AI response
    */
-  async chatWithAI(message, userProfile = {}, analysisContext = {}) {
+  async chatWithAI(message, userProfile = {}, analysisContext = {}, healthReport = '') {
     const response = await fetch(`${API_BASE_URL}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, user_profile: userProfile, analysis_context: analysisContext })
+      body: JSON.stringify({
+        message,
+        user_profile: userProfile,
+        analysis_context: analysisContext,
+        health_report: healthReport || undefined
+      })
     });
     const result = await readJson(response);
     return result.response;
+  }
+
+  /**
+   * Read the text out of a health report (PDF or .txt). The server keeps nothing:
+   * the text comes back and is stored with the profile in this browser.
+   * @param {File} file
+   * @returns {Promise<{text: string, pages: number, truncated: boolean}>}
+   */
+  async uploadReport(file) {
+    const form = new FormData();
+    form.append('file', file);
+    return readJson(await fetch(`${API_BASE_URL}/report`, { method: 'POST', body: form }));
   }
 
   /**
@@ -79,6 +96,7 @@ class FoodAnalysisAPI {
    * @returns {object} Transformed response for frontend
    */
   transformResponse(backendResponse, isFresh) {
+    const isBuy = (rec) => String(rec?.decision || '').trim().toLowerCase() === 'buy';
     if (backendResponse.error) {
       return {
         error: backendResponse.error,
@@ -97,9 +115,9 @@ class FoodAnalysisAPI {
           name: detection.item || 'Unknown',
           type: 'fresh',
           confidence: detection.confidence || 0,
-          decision: recommendation.decision === 'buy' ? 'EAT' : 'AVOID',
+          decision: isBuy(recommendation) ? 'EAT' : 'AVOID',
           ingredients: [detection.item || 'Unknown'],
-          warnings: recommendation.decision === 'buy' ? [] : [recommendation.reasoning || 'Not recommended'],
+          warnings: isBuy(recommendation) ? [] : [recommendation.reasoning || 'Not recommended'],
           nutrition: {
             calories: nutrition.calories_per_100g || '0',
             sugar: nutrition.sugar_grams_per_100g || '0',
@@ -124,9 +142,9 @@ class FoodAnalysisAPI {
         items: [{
           name: product.product_name || 'Unknown Product',
           type: 'packed',
-          decision: recommendation.decision === 'buy' ? 'EAT' : 'AVOID',
+          decision: isBuy(recommendation) ? 'EAT' : 'AVOID',
           ingredients: product.ingredients || [],
-          warnings: recommendation.decision === 'buy' ? [] : [recommendation.reasoning || 'Not recommended'],
+          warnings: isBuy(recommendation) ? [] : [recommendation.reasoning || 'Not recommended'],
           nutrition: {
             calories: product.calories || '0',
             sugar: product.sugar_grams || '0',

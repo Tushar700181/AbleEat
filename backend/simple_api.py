@@ -7,6 +7,7 @@ from flask_cors import CORS
 import os
 import tempfile
 import base64
+from profile_utils import describe_profile
 
 app = Flask(__name__)
 CORS(app)
@@ -42,7 +43,13 @@ def get_rag_system():
 @app.route('/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""
-    return jsonify({"status": "healthy", "message": "Food analyzer API is running"})
+    lite = os.environ.get('ABLEEAT_LITE', '0').lower() in ('1', 'true', 'yes')
+    return jsonify({
+        "status": "healthy",
+        "message": "Food analyzer API is running",
+        "mode": "lite" if lite else "full",
+        "ocr": "google-vision" if os.environ.get('VISION_API_KEY') else "groq-vision",
+    })
 
 @app.route('/analyze', methods=['POST'])
 def analyze_food():
@@ -79,10 +86,8 @@ def analyze_food():
             # Get analyzer (loads on first use)
             food_analyzer = get_analyzer()
             
-            # Update analyzer with user profile
-            if user_profile:
-                food_analyzer.update_user_profile(user_profile)
-            
+            # The profile travels with the request (no shared server-side state,
+            # so two users of the demo never mix up profiles)
             # Analyze the food
             results = food_analyzer.analyze_food(temp_path, is_fresh, user_profile)
             
@@ -110,42 +115,90 @@ def get_supported_items():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+MAX_REPORT_BYTES = 5 * 1024 * 1024   # 5 MB upload limit
+MAX_REPORT_CHARS = 15000             # what we keep and send to the LLM
+
+
+@app.route('/report', methods=['POST'])
+def read_health_report():
+    """Read the text of an uploaded health report (PDF or .txt).
+    Nothing is stored: the text goes back to the browser, which keeps it
+    with the profile and sends it along with each chat message."""
+    upload = request.files.get('file')
+    if not upload or not upload.filename:
+        return jsonify({"error": "No file uploaded"}), 400
+
+    data = upload.read(MAX_REPORT_BYTES + 1)
+    if len(data) > MAX_REPORT_BYTES:
+        return jsonify({"error": "File is too big (max 5 MB)"}), 413
+
+    name = upload.filename.lower()
+    try:
+        if name.endswith('.pdf') or data[:5] == b'%PDF-':
+            import io
+            from pypdf import PdfReader
+            reader = PdfReader(io.BytesIO(data))
+            pages = len(reader.pages)
+            text = "\n".join((page.extract_text() or "") for page in reader.pages[:30])
+        elif name.endswith('.txt'):
+            pages = 1
+            text = data.decode('utf-8', errors='ignore')
+        else:
+            return jsonify({"error": "Please upload a PDF or .txt file"}), 400
+    except Exception as e:
+        return jsonify({"error": f"Couldn't read that file: {e}"}), 400
+
+    text = " ".join(text.split())  # collapse whitespace from PDF layout
+    if len(text) < 20:
+        return jsonify({"error": "No readable text found. Is it a scanned image? Try a text-based PDF."}), 422
+
+    return jsonify({
+        "text": text[:MAX_REPORT_CHARS],
+        "pages": pages,
+        "truncated": len(text) > MAX_REPORT_CHARS,
+    })
+
+
 @app.route('/chat', methods=['POST'])
 def chat_with_ai():
-    """Chat with AI using RAG system for health report queries"""
+    """Chat with AI using RAG over the health report, personalised with the profile"""
     try:
         data = request.get_json()
-        
+
         if not data:
             return jsonify({"error": "No data provided"}), 400
-        
+
         message = data.get('message', '')
         analysis_context = data.get('analysis_context', {})
-        
+        user_profile = data.get('user_profile', {})
+        health_report = (data.get('health_report') or '')[:MAX_REPORT_CHARS]
+
         if not message:
             return jsonify({"error": "No message provided"}), 400
-        
+
         # Get RAG system (loads on first use)
         rag = get_rag_system()
-        
+
         try:
-            # Build enhanced query with product context
-            enhanced_message = message
+            # Build the query: who the user is, what they just scanned, then the question
+            parts = [f"About me (my AbleEat profile):\n{describe_profile(user_profile)}"]
             if analysis_context and 'last_analysis' in analysis_context:
-                product_info = analysis_context['last_analysis']
-                enhanced_message = f"Context: I just analyzed {product_info}. Question: {message}"
-            
-            # Query the RAG system with the enhanced message
-            ai_response = rag.query(enhanced_message)
-            
+                parts.append(f"I just analyzed: {analysis_context['last_analysis']}")
+            parts.append(f"Question: {message}")
+            enhanced_message = "\n\n".join(parts)
+
+            # Uses the user's uploaded report when there is one, else the sample report
+            ai_response = rag.query(enhanced_message, report=health_report or None)
+
             return jsonify({
                 "response": ai_response,
+                "report": "uploaded" if health_report else "sample",
                 "status": "success"
             })
-            
+
         except Exception as e:
             return jsonify({"error": f"RAG query failed: {str(e)}"}), 500
-            
+
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

@@ -75,14 +75,20 @@ class HealthReportRAG:
         print(f"   Created {len(chunks)} chunks")
         return chunks
     
+    def _get_embeddings(self):
+        """Load the embedding model once and reuse it"""
+        if getattr(self, "embeddings", None) is None:
+            self.embeddings = HuggingFaceEmbeddings(
+                model_name=EMBEDDING_MODEL,
+                model_kwargs={'device': 'cpu'},
+                encode_kwargs={'normalize_embeddings': True}
+            )
+        return self.embeddings
+
     def _build_vectorstore(self, documents):
         """Build or load FAISS vector store"""
         # Initialize embeddings
-        embeddings = HuggingFaceEmbeddings(
-            model_name=EMBEDDING_MODEL,
-            model_kwargs={'device': 'cpu'},
-            encode_kwargs={'normalize_embeddings': True}
-        )
+        embeddings = self._get_embeddings()
         
         # Load existing or create new vector store
         if VECTOR_STORE_PATH.exists():
@@ -100,8 +106,9 @@ class HealthReportRAG:
             
         return vectorstore
     
-    def _create_chain(self):
+    def _create_chain(self, vectorstore=None):
         """Create RAG chain using LCEL (LangChain Expression Language)"""
+        vectorstore = vectorstore or self.vectorstore
         # Initialize LLM
         llm = ChatGroq(
             temperature=0.2,
@@ -110,14 +117,15 @@ class HealthReportRAG:
         )
         
         # Create retriever
-        retriever = self.vectorstore.as_retriever(
+        retriever = vectorstore.as_retriever(
             search_type="mmr",
             search_kwargs={"k": 3}
         )
         
         # Create prompt template
         prompt = ChatPromptTemplate.from_messages([
-            ("system", """You are a direct health assistant. Answer the user's question using the health report data provided.
+            ("system", """You are a direct health assistant. Answer the user's question using their profile (sent with the question) and the health report data provided.
+The profile's goal and allergies take priority over the report.
 Keep responses short (2-3 sentences maximum). Be direct and to the point. Answer what is asked without disclaimers.
 Dont mention my age,height,weight in any response, I know them. 
 
@@ -142,12 +150,20 @@ Context: {context}"""),
         
         return rag_chain
     
-    def query(self, question):
-        """Process a query and return the answer"""
+    def query(self, question, report=None):
+        """Process a query and return the answer.
+        report: text of the user's own uploaded report. It gets its own small
+        in-memory FAISS index (same embeddings), so the same RAG chain runs on it."""
         if not self.chain:
             print("❌ System not initialized. Run setup() first.")
             return None
-            
+
+        if report:
+            splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+            chunks = splitter.create_documents([report])
+            user_store = FAISS.from_documents(chunks, self._get_embeddings())
+            return self._create_chain(user_store).invoke(question)
+
         result = self.chain.invoke(question)
         return result
 

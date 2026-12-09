@@ -14,3 +14,8 @@
     @apply bg-gradient-to-br from-gray-50 to-[#f5f3ff] text-gray-900 text-lg selection:bg-[#ddd6fe] selection:text-[#4c1d95];
   }
 }
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
