@@ -18,6 +18,7 @@ import re
 from typing import Dict
 from groq import Groq
 from dotenv import load_dotenv
+from profile_utils import clean_profile, describe_profile
 
 load_dotenv()
 
@@ -210,22 +211,18 @@ class FreshFoodAnalyzer:
     def get_fresh_food_recommendation(self, nutrition_data: Dict, user_profile: Dict = None) -> Dict:
         """Get buy/not buy recommendation for fresh produce"""
         try:
-            profile = user_profile or self.user_profile
-            
-            # Safely get profile values with defaults
-            goal = profile.get('goal', 'healthy eating')
-            allergies = profile.get('allergies', [])
-            name = profile.get('name', 'User')
-            
+            profile = clean_profile(user_profile or self.user_profile)
+            goal = profile['goal']
+
             system_prompt = f"""
-            You are a nutritionist specializing in fresh produce. 
-            User goal: {goal}
-            User allergies: {', '.join(allergies) if allergies else 'None'}
+            You are a nutritionist specializing in fresh produce.
+            User profile:
+            {describe_profile(profile)}
             
             RULES FOR FRESH PRODUCE RECOMMENDATIONS:
             - Fresh fruits/vegetables are generally healthy
             - Consider user's goal (weight loss, muscle gain, etc.)
-            - Check for allergies
+            - If the produce matches one of the user's allergies or dietary needs, answer NOT BUY and say why
             - High sugar fruits may not be ideal for weight loss in large quantities
             - Vegetables are almost always recommended
             - Consider seasonal availability and freshness
@@ -309,7 +306,7 @@ class FreshFoodAnalyzer:
             },
             "nutrition": nutrition_data,
             "recommendation": recommendation,
-            "user": (user_profile or self.user_profile)['name']
+            "user": clean_profile(user_profile or self.user_profile)['name']
         }
 
 def main():

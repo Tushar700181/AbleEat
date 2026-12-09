@@ -6,6 +6,25 @@ const SAMPLES = [
     { src: '/samples/label-snack.jpg', label: 'Snack nutrition label' },
 ];
 
+// Phone photos can be 5-10 MB; shrink them before upload so analysis is quick on slow networks
+const MAX_SIDE = 1600;
+function shrinkImage(dataUrl) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+            if (scale === 1 && dataUrl.length < 1_500_000) return resolve(dataUrl);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.88));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+    });
+}
+
 export default function CameraModule({ onImageCapture, isAnalyzing }) {
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
@@ -37,8 +56,13 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
 
     const startCamera = async () => {
         try {
+            if (!navigator.mediaDevices?.getUserMedia) {
+                setError("This browser can't open the camera here. Use Upload instead.");
+                return;
+            }
+            // Prefer the back camera on phones; laptops fall back to their webcam
             const mediaStream = await navigator.mediaDevices.getUserMedia({
-                video: true
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
             });
             setStream(mediaStream);
             setIsCameraActive(true);
@@ -82,7 +106,7 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
             // Draw the current frame
             context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-            const imageDataUrl = canvas.toDataURL('image/png');
+            const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
 
             // Validate output
             if (imageDataUrl === 'data:,') {
@@ -103,9 +127,15 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
             return;
         }
         const reader = new FileReader();
-        reader.onloadend = () => {
-            setCapturedImage(reader.result);
-            onImageCapture(reader.result, scanMode);
+        reader.onloadend = async () => {
+            if (!reader.result) {
+                setError('Could not read that image. Try another one.');
+                return;
+            }
+            setError(null);
+            const image = await shrinkImage(reader.result);
+            setCapturedImage(image);
+            onImageCapture(image, scanMode);
             stopCamera();
         };
         reader.readAsDataURL(file);
@@ -236,12 +266,14 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
                         <div className="absolute bottom-8 left-0 right-0 flex justify-center gap-6">
                             <button
                                 onClick={stopCamera}
+                                aria-label="Close camera"
                                 className="p-4 bg-gray-900/50 backdrop-blur text-white hover:bg-gray-800 rounded-full transition-all border border-white/10"
                             >
                                 <X className="w-6 h-6" />
                             </button>
                             <button
                                 onClick={captureImage}
+                                aria-label="Take photo"
                                 className="p-1 rounded-full border-4 border-white/50 hover:scale-105 transition-all shadow-[0_0_20px_rgba(255,255,255,0.3)]"
                             >
                                 <div className="w-16 h-16 rounded-full bg-white border-4 border-transparent" />
@@ -256,6 +288,8 @@ export default function CameraModule({ onImageCapture, isAnalyzing }) {
                         <div className="absolute top-4 right-4 flex gap-2">
                             <button
                                 onClick={clearImage}
+                                aria-label="Remove photo"
+                                disabled={isAnalyzing}
                                 className="p-2 bg-black/40 backdrop-blur rounded-lg text-white hover:bg-red-500/80 transition-all border border-white/10"
                             >
                                 <X className="w-5 h-5" />

@@ -34,6 +34,7 @@ export default function MainLayout({ children, userProfile, onUpdateProfile, ser
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => setIsHowOpen(true)}
+                        aria-label="How it works"
                         className="flex items-center gap-2 px-3 md:px-4 py-2 md:py-2.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all text-sm font-medium text-gray-200"
                     >
                         <Info className="w-5 h-5 text-indigo-400" />
@@ -41,6 +42,7 @@ export default function MainLayout({ children, userProfile, onUpdateProfile, ser
                     </button>
                     <button
                         onClick={() => setIsProfileOpen(true)}
+                        aria-label="Profile"
                         className="flex items-center gap-2 px-3 md:px-5 py-2 md:py-2.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all text-sm font-medium text-gray-200"
                     >
                         <UserCircle className="w-5 h-5 text-indigo-400" />
@@ -71,12 +73,13 @@ export default function MainLayout({ children, userProfile, onUpdateProfile, ser
                 <span className="hidden sm:inline">Tip: click "Explain Decision" on a result to ask the assistant why.</span>
             </footer>
 
-            <UserProfileModal
-                isOpen={isProfileOpen}
-                onClose={() => setIsProfileOpen(false)}
-                onSave={onUpdateProfile}
-                initialData={userProfile}
-            />
+            {isProfileOpen && (
+                <UserProfileModal
+                    onClose={() => setIsProfileOpen(false)}
+                    onSave={onUpdateProfile}
+                    initialData={userProfile}
+                />
+            )}
             <HowItWorksModal isOpen={isHowOpen} onClose={() => setIsHowOpen(false)} server={server} />
         </div>
     );

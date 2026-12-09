@@ -17,12 +17,18 @@ load_dotenv()
 REPORT_FILE = Path(__file__).parent / 'report_raw.txt'
 
 SYSTEM_PROMPT = """You are a direct health and nutrition assistant inside the AbleEat app.
-Answer the user's question using the health report below when it is relevant, and general nutrition knowledge otherwise.
+Answer the user's question using their profile (sent with the question) and the health report below when it is relevant, and general nutrition knowledge otherwise.
+The profile's goal and allergies always take priority over anything in the report.
 Keep responses short (2-3 sentences maximum). Be direct and to the point. Answer what is asked without disclaimers.
 Don't mention the user's age, height or weight in any response; they know them.
-
+{report_note}
 Health report:
 {report}"""
+
+# Used when the user hasn't uploaded their own report
+SAMPLE_NOTE = """The user has NOT uploaded their own health report. The report below is a SAMPLE used for the demo.
+If they ask about "my report", say briefly that they can upload their own PDF under Profile, and that this answer uses the sample report.
+"""
 
 
 class HealthReportRAG:
@@ -40,14 +46,17 @@ class HealthReportRAG:
         self.report = REPORT_FILE.read_text(encoding='utf-8')
         self.client = Groq(api_key=os.environ["GROQ_API_KEY"])
 
-    def query(self, question: str) -> str:
-        """Answer a question with the report as context"""
+    def query(self, question: str, report: str = None) -> str:
+        """Answer a question with the report as context.
+        report: the user's own report text; None means use the sample report"""
         if not self.client:
             raise RuntimeError("Assistant not initialized. Call setup() first.")
         response = self.client.chat.completions.create(
             model=self.model,
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT.format(report=self.report)},
+                {"role": "system", "content": SYSTEM_PROMPT.format(
+                    report=report or self.report,
+                    report_note="" if report else SAMPLE_NOTE)},
                 {"role": "user", "content": question},
             ],
             temperature=0.2,

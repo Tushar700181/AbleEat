@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import MainLayout from './layouts/MainLayout';
 import CameraModule from './features/camera/CameraModule';
 import ChatModule from './features/chat/ChatModule';
@@ -31,6 +31,7 @@ function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
   const [analysisResults, setAnalysisResults] = useState({ items: [] });
+  const resultsRef = useRef(null);
 
   const [chatMessages, setChatMessages] = useState([
     { role: 'system', content: 'Hello! I can help you analyze your food choices. Scan a food label or fresh produce to start, or just ask me a question.' }
@@ -86,7 +87,7 @@ function App() {
         analysisContext.last_analysis = `${lastItem.name} - ${lastItem.decision} - ${lastItem.recommendation?.reasoning || ''}`;
       }
 
-      const aiResponse = await foodAPI.chatWithAI(text, toBackendProfile(userProfile), analysisContext);
+      const aiResponse = await foodAPI.chatWithAI(text, toBackendProfile(userProfile), analysisContext, userProfile.healthReportText);
       setChatMessages(prev => [...prev, { role: 'system', content: aiResponse }]);
     } catch (error) {
       setChatMessages(prev => [...prev, {
@@ -106,6 +107,10 @@ function App() {
 
     setIsAnalyzing(true);
     const isFresh = mode === 'fresh';
+    // On phones the results sit below the camera: bring them into view
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    }
 
     try {
       const backendResponse = await foodAPI.analyzeFood(imageData, isFresh, toBackendProfile(userProfile));
@@ -148,7 +153,7 @@ function App() {
 
         {/* Right Section (40%) - Results & Chatbot */}
         <section className="w-full md:w-[40%] flex flex-col md:h-full z-10 gap-4 md:min-h-0">
-          <div className="shrink-0 md:shrink md:flex-1 bg-black/30 rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative h-[420px] md:h-auto">
+          <div ref={resultsRef} className="scroll-mt-20 shrink-0 md:shrink md:flex-1 bg-black/30 rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative h-[420px] md:h-auto">
             <div className="absolute inset-0 overflow-y-auto p-4 md:p-6 no-scrollbar">
               <ResultsPanel
                 results={analysisResults}
